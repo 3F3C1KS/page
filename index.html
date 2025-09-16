@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Geliştirici Portfolyosu</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Inter:wght@400;500&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GSAP (GreenSock Animation Platform) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/ScrollTrigger.min.js"></script>
+    
+    <!-- Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Stiller ve Animasyonlar */
+        :root {
+            --dark-bg: #0A0F1A;
+            --dark-card: #101829;
+            --accent-cyan: #00BFFF;
+            --accent-green: #7FFF00;
+            --text-main: #E0E0E0;
+            --text-secondary: #8892B0;
+            --border-color: rgba(0, 191, 255, 0.2);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        main {
+            padding-left: 80px; /* Dikey navigasyon için boşluk */
+        }
+
+        h1, h2, h3 { font-family: 'Rajdhani', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; }
+
+        .hero-title { text-shadow: 0 0 15px rgba(0, 191, 255, 0.5), 0 0 30px rgba(0, 191, 255, 0.3); }
+        .accent-text { color: var(--accent-cyan); }
+
+        .cta-button {
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px var(--accent-cyan), inset 0 0 10px var(--accent-cyan);
+            border: 1px solid var(--accent-cyan);
+        }
+        .cta-button:hover {
+            background-color: var(--accent-cyan);
+            color: var(--dark-bg);
+            box-shadow: 0 0 20px var(--accent-cyan), 0 0 30px var(--accent-cyan);
+            transform: translateY(-3px);
+        }
+        
+        #particle-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2; opacity: 0.1; }
+        #three-canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+
+        /* Dikey Navigasyon Stili */
+        .vertical-nav {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            width: 80px;
+            background-color: var(--dark-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .nav-icon {
+            position: relative;
+            margin: 1.5rem 0;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+        .nav-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+        .nav-icon:hover, .nav-icon.active {
+            color: var(--accent-cyan);
+            transform: scale(1.1);
+        }
+        .nav-icon .tooltip {
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%) translateX(15px);
+            background-color: var(--accent-cyan);
+            color: var(--dark-bg);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .nav-icon:hover .tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(-50%) translateX(25px);
+        }
+
+        /* On-Scroll Animasyonları */
+        .reveal-up { opacity: 0; transform: translateY(40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+
+        /* Hakkımda Bölümü CSS İllüstrasyonu */
+        .illustration-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            perspective: 400px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+
+        .code-flow-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotateX(50deg) rotateZ(20deg) scale(1.2);
+            -webkit-mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+            mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+        }
+
+        .code-line {
+            position: absolute;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            animation: code-scroll 10s linear infinite;
+        }
+        .code-line > span {
+            color: var(--accent-cyan);
+        }
+        .code-line > .green {
+            color: var(--accent-green);
+        }
+
+        @keyframes code-scroll {
+            from { transform: translateY(-100%); }
+            to { transform: translateY(400px); }
+        }
+
+        .code-line:nth-child(1) { left: 5%; animation-delay: -2s; }
+        .code-line:nth-child(2) { left: 20%; animation-delay: -5s; font-size: 0.9rem; }
+        .code-line:nth-child(3) { left: 40%; animation-delay: -1s; }
+        .code-line:nth-child(4) { left: 65%; animation-delay: -8s; font-size: 0.95rem; }
+        .code-line:nth-child(5) { left: 85%; animation-delay: -4s; }
+        .code-line:nth-child(6) { left: 10%; animation-delay: -10s; }
+
+        /* Teknolojiler Bölümü */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 2rem;
+        }
+
+        .holographic-card {
+            background: rgba(16, 24, 41, 0.4);
+            border-radius: 1rem;
+            padding: 2.5rem 2rem;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(8px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .holographic-card:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 70%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 191, 255, 0.2), transparent);
+            transform: skewX(-30deg);
+            transition: left 0.7s ease-in-out;
+        }
+        
+        .holographic-card:hover:before {
+            left: 150%;
+        }
+
+        .holographic-card .content {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .holographic-card svg {
+            width: 60px;
+            height: 60px;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .holographic-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        .holographic-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .holographic-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 15px 35px rgba(0, 191, 255, 0.2), 0 5px 15px rgba(0,0,0,0.4);
+        }
+        
+        .holographic-card:hover svg {
+            color: var(--accent-cyan);
+            filter: drop-shadow(0 0 10px var(--accent-cyan));
+            transform: scale(1.1);
+        }
+
+        /* Estetik Paketler Bölümü */
+        .packages-container {
+            border: 1px solid var(--border-color);
+            background: var(--dark-card);
+            box-shadow: 0 0 20px rgba(0, 191, 255, 0.1);
+        }
+        .package-tabs { display: flex; }
+        .package-tab {
+            flex: 1;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            background-color: transparent;
+            border-bottom: 3px solid var(--border-color);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .package-tab h3 { transition: all 0.3s ease; }
+        .package-tab:hover h3 { color: var(--accent-cyan); transform: scale(1.05); }
+        .package-tab.active { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); }
+        .package-tab.active > h3 { font-weight: 700 !important; color: white;}
+        .package-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: var(--accent-cyan);
+            box-shadow: 0 0 15px var(--accent-cyan);
+        }
+        .package-content { 
+            padding: 2rem 1.5rem;
+            position: relative;
+            overflow: hidden;
+            min-height: 480px;
+        }
+        .package-panel {
+            position: absolute;
+            top: 2rem;
+            left: 1.5rem;
+            right: 1.5rem;
+            opacity: 0;
+            visibility: hidden;
+            display: grid;
+        }
+        .package-panel.active {
+            position: relative;
+            top: 0;
+            left: 0;
+            right: 0;
+            opacity: 1;
+            visibility: visible;
+        }
+        .price-box {
+            text-align: center;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        .price-box:hover { border-color: var(--accent-cyan); }
+        .popular-price-box {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 20px rgba(0, 191, 255, 0.2);
+        }
+
+        /* İletişim Bölümü */
+        .social-link {
+            display: flex; justify-content: center; align-items: center;
+            width: 60px; height: 60px;
+            background: var(--dark-card);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        .social-link:hover {
+            background-color: var(--accent-cyan); border-color: var(--accent-cyan);
+            transform: translateY(-5px); box-shadow: 0 0 20px var(--accent-cyan);
+        }
+        .social-link svg { width: 1.5rem; height: 1.5rem; color: var(--text-main); transition: color 0.3s ease; }
+        .social-link:hover svg { color: var(--dark-bg); }
+
+        /* Tablet ve üstü için stiller */
+        @media (min-width: 768px) {
+            .package-content { 
+                padding: 3rem;
+                min-height: 450px;
+            }
+             .package-panel {
+                top: 3rem;
+                left: 3rem;
+                right: 3rem;
+            }
+            .social-link {
+                width: 80px; height: 80px;
+            }
+            .social-link svg {
+                width: 2rem; height: 2rem;
+            }
+        }
+
+        /* Mobil Cihazlar İçin Özel Stiller */
+        @media (max-width: 767px) {
+            body { padding-left: 0; }
+            main { 
+                padding-left: 0;
+                padding-bottom: 90px; /* Alttaki navigasyon çubuğu için boşluk */
+            }
+            .vertical-nav {
+                width: 100%;
+                height: 70px;
+                flex-direction: row;
+                justify-content: space-evenly;
+                top: auto;
+                bottom: 0;
+                border-right: none;
+                border-top: 1px solid var(--border-color);
+            }
+            .nav-icon { margin: 0 1rem; }
+            .nav-icon .tooltip { display: none; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <canvas id="particle-canvas"></canvas>
+    <div id="three-canvas-container"></div>
+
+    <!-- Header / Dikey Navigasyon -->
+    <nav class="vertical-nav">
+        <a href="#hero" data-section="hero" class="nav-icon active">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span class="tooltip">Giriş</span>
+        </a>
+        <a href="#about" data-section="about" class="nav-icon">
+             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span class="tooltip">Hakkımda</span>
+        </a>
+        <a href="#tech" data-section="tech" class="nav-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+            <span class="tooltip">Teknolojiler</span>
+        </a>
+        <a href="#packages" data-section="packages" class="nav-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            <span class="tooltip">Paketler</span>
+        </a>
+        <a href="#contact" data-section="contact" class="nav-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            <span class="tooltip">İletişim</span>
+        </a>
+    </nav>
+    
+    <!-- Ana İçerik -->
+    <main class="relative z-10">
+        <!-- Bölüm 1: Hero Alanı -->
+        <section id="hero" class="h-screen min-h-[600px] w-full flex items-center justify-center text-center relative overflow-hidden">
+            <div class="relative z-10 p-4">
+                <h1 class="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold hero-title">
+                    DİJİTAL DÜNYADA <span class="accent-text">İMZANIZI</span> OLUŞTURUN.
+                </h1>
+                <p class="mt-6 text-lg md:text-xl max-w-3xl mx-auto text-text-secondary">
+                    Modern, hızlı ve size özel web çözümleriyle potansiyelinizi ortaya çıkarın.
+                </p>
+                <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href="#packages" class="cta-button w-full sm:w-auto px-8 py-3 sm:px-10 sm:py-4 text-base sm:text-lg font-semibold rounded-lg text-white">
+                        Tüm Paketleri İncele
+                    </a>
+                    <a href="#packages" class="text-accent-cyan hover:text-white transition-colors duration-300 group text-base sm:text-lg">
+                        Popüler Paketi Gör <span class="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">&rarr;</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+
+            <!-- Bölüm 2: Hakkımda -->
+            <section id="about" class="py-20 sm:py-24 md:py-32 reveal-up">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+                    <div>
+                        <h2 class="text-4xl sm:text-5xl mb-6">Kod Satırlarından <span class="accent-text">Dijital Deneyimlere</span></h2>
+                        <p class="text-lg text-text-secondary mb-10">
+                            Merhaba, ben [Adınız]. Estetik ve fonksiyonelliği bir araya getiren, kullanıcı odaklı web çözümleri üreten bir geliştiriciyim. Fikirlerinizi, somut ve etkileşimli dijital projelere dönüştürmek için en son teknolojileri kullanıyorum. Sadece kod yazmıyor, markanızın hikayesini anlatan dijital deneyimler inşa ediyorum.
+                        </p>
+                        <div class="grid grid-cols-2 gap-8 text-center">
+                            <div class="stat-item">
+                                <h3 class="text-4xl font-bold accent-text" data-goal="5">0+</h3>
+                                <p class="text-text-secondary">Yıllık Tecrübe</p>
+                            </div>
+                            <div class="stat-item">
+                                <h3 class="text-4xl font-bold accent-text" data-goal="40">0+</h3>
+                                <p class="text-text-secondary">Tamamlanan Proje</p>
+                            </div>
+                            <div class="stat-item col-span-2 mt-4 sm:mt-0 sm:col-span-1">
+                                <h3 class="text-4xl font-bold accent-text" data-goal="100">0%</h3>
+                                <p class="text-text-secondary">Müşteri Memnuniyeti</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-80 sm:h-96 relative hidden lg:block">
+                        <div class="illustration-container">
+                            <div class="code-flow-wrapper">
+                                <div class="code-line"><span>const</span> developer = <span>new</span> Person();</div>
+                                <div class="code-line">developer.<span class="green">create</span>(<span>'awesome-site'</span>);</div>
+                                <div class="code-line"><span>import</span> &#123; Animate &#125; <span>from</span> 'gsap';</div>
+                                <div class="code-line">Animate.<span>to</span>(<span>'.box'</span>, &#123; x: 100 &#125;);</div>
+                                <div class="code-line"><span class="green">console</span>.log(<span>'Hello World!'</span>);</div>
+                                <div class="code-line"><span>return</span> &#60;div /&#62;;</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bölüm 3: Kullandığım Teknolojiler -->
+            <section id="tech" class="py-20 sm:py-24 md:py-32 reveal-up">
+                 <div class="text-center mb-12 sm:mb-16">
+                    <h2 class="text-4xl sm:text-5xl">Teknoloji <span class="accent-text">Cephaneliğim</span></h2>
+                    <p class="text-lg text-text-secondary mt-4 max-w-2xl mx-auto">Projelerinize hayat veren, birbiriyle bağlantılı modern araçlar ve sistemler.</p>
+                </div>
+                
+                <div class="tech-grid">
+                    <!-- React -->
+                    <div class="holographic-card">
+                        <div class="content">
+                            <svg role="img" viewBox="-11.5 -10.23174 23 20.46348" xmlns="http://www.w3.org/2000/svg"><title>React</title><circle cx="0" cy="0" r="2.05" fill="currentColor"/><g stroke="currentColor" stroke-width="1" fill="none"><ellipse rx="11" ry="4.2"/><ellipse rx="11" ry="4.2" transform="rotate(60)"/><ellipse rx="11" ry="4.2" transform="rotate(120)"/></g></svg>
+                            <h3>React</h3>
+                            <p>İnteraktif Arayüzler</p>
+                        </div>
+                    </div>
+                    <!-- Next.js -->
+                    <div class="holographic-card">
+                        <div class="content">
+                            <svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 24 24"><title>Next.js</title><path fill="currentColor" d="M11.865 22.95l11.66-21.9A.499.499 0 0 0 23.056 0H.944a.499.499 0 0 0-.469 1.05L12.135 22.95a.5.5 0 0 0 .93 0l-.2-.2zM3.46 2h17.08L12 20.019 3.46 2z"/></svg>
+                            <h3>Next.js</h3>
+                            <p>React Framework</p>
+                        </div>
+                    </div>
+                    <!-- TypeScript -->
+                    <div class="holographic-card">
+                        <div class="content">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>TypeScript</title><path fill="currentColor" d="M0 0v24h24V0H0zm18.33 18.33h-4.33V9.66c0-1.42.25-2.25 1.92-2.25h.41v-2.5H14.5c-2.42 0-3.5 1-3.5 3.5v8.42H6.67V5.67h2.5v1.83c.5-.92 1.5-1.83 3.17-1.83h2.66v12.66z"/></svg>
+                            <h3>TypeScript</h3>
+                            <p>Güvenli JavaScript</p>
+                        </div>
+                    </div>
+                    <!-- Node.js -->
+                    <div class="holographic-card">
+                        <div class="content">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Node.js</title><path fill="currentColor" d="M11.246 15.114L8.41 13.568v-3.13l2.836-1.547v3.131l2.835 1.546v3.131zm.908 3.32l-3.08-1.69v-3.38l-.002-3.38L12 8.307l3.08 1.69v3.38l.002 3.38-2.836 1.691zM23.18 5.419L12.82.231a1.294 1.294 0 0 0-1.293 0L1.161 5.419a1.294 1.294 0 0 0-.646 1.12v10.27a1.294 1.294 0 0 0 .646 1.12l10.366 5.188a1.294 1.294 0 0 0 1.293 0L23.18 17.929a1.294 1.294 0 0 0 .646-1.12V6.539a1.294 1.294 0 0 0-.646-1.12z"/></svg>
+                            <h3>Node.js</h3>
+                            <p>Sunucu Taraflı JS</p>
+                        </div>
+                    </div>
+                    <!-- Tailwind CSS -->
+                    <div class="holographic-card">
+                        <div class="content">
+                           <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Tailwind CSS</title><path fill="currentColor" d="M12 1.5c-5.8 0-10.5 4.7-10.5 10.5s4.7 10.5 10.5 10.5S22.5 17.8 22.5 12 17.8 1.5 12 1.5zm6.2 9c-1.2 0-2.3-.5-3.2-1.3-.2-.1-.4-.2-.6-.3l-.2.3c-.6.9-1.5 1.3-2.5 1.3-1.8 0-3.3-1.5-3.3-3.3s1.5-3.3 3.3-3.3c1.1 0 2 .5 2.6 1.3l.2.3c.2-.1.4-.2.6-.3.9-.8 2-1.3 3.2-1.3 1.8 0 3.3 1.5 3.3 3.3s-1.5 3.3-3.3 3.3zm-10.5-3.3c-1.8 0-3.3 1.5-3.3 3.3s1.5 3.3 3.3 3.3c1.2 0 2.3-.5 3.2-1.3.2-.1.4-.2.6-.3l.2.3c.6.9 1.5 1.3 2.5 1.3 1.8 0 3.3-1.5 3.3-3.3s-1.5-3.3-3.3-3.3c-1.1 0-2 .5-2.6 1.3l-.2.3c-.2-.1-.4-.2-.6-.3-.9-.8-2-1.3-3.2-1.3z"/></svg>
+                            <h3>Tailwind CSS</h3>
+                            <p>Hızlı Tasarım</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Bölüm 4: Hizmet Paketleri -->
+            <section id="packages" class="py-20 sm:py-24 md:py-32 reveal-up">
+                <div class="text-center mb-12 sm:mb-16">
+                    <h2 class="text-4xl sm:text-5xl">Projenizi <span class="accent-text">Hayata Geçirelim</span></h2>
+                    <p class="text-lg text-text-secondary mt-4 max-w-2xl mx-auto">İhtiyaçlarınıza en uygun paketi seçerek dijital varlığınızı güçlendirin.</p>
+                </div>
+                <div class="packages-container overflow-hidden">
+                    <div class="package-tabs">
+                        <div class="package-tab" data-target="p1">
+                            <h3 class="text-lg sm:text-xl">Başlangıç</h3>
+                        </div>
+                        <div class="package-tab active" data-target="p2">
+                            <h3 class="text-lg sm:text-xl relative">
+                                Gelişmiş
+                                <span class="absolute -top-3 right-0 sm:-top-4 sm:-right-2 bg-accent-green text-dark-bg text-[10px] font-bold px-2 py-1 rounded-full uppercase transform rotate-12">Popüler</span>
+                            </h3>
+                        </div>
+                        <div class="package-tab" data-target="p3">
+                             <h3 class="text-lg sm:text-xl">Premium</h3>
+                        </div>
+                    </div>
+                    <div class="package-content">
+                        <!-- Paket 1 İçerik -->
+                        <div class="package-panel" id="p1">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
+                                <div>
+                                    <h3 class="text-3xl font-bold mb-2">Başlangıç Paketi</h3>
+                                    <p class="text-text-secondary mb-6">Profesyonel bir başlangıç için gereken her şey.</p>
+                                    <ul class="space-y-4 text-text-secondary mb-8 flex-grow">
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>Mobil Uyumlu Modern Tasarım</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>1 Sayfaya Kadar</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>İletişim Formu</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>Temel SEO Ayarları</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>1 Ay Teknik Destek</span></li>
+                                    </ul>
+                                </div>
+                                <div class="price-box">
+                                     <p class="text-5xl sm:text-6xl font-bold my-4">5.000<span class="text-xl sm:text-2xl text-text-secondary">TL</span></p>
+                                     <a href="#contact" class="w-full text-center mt-4 py-3 px-8 border border-gray-600 hover:border-cyan-400 hover:bg-cyan-400 hover:text-dark-bg transition-all rounded-lg inline-block">Başlayın</a>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Paket 2 İçerik -->
+                        <div class="package-panel active" id="p2">
+                             <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
+                                <div>
+                                    <h3 class="text-3xl font-bold mb-2 accent-text">Gelişmiş Paket</h3>
+                                    <p class="text-text-secondary mb-6">İşini büyütmek ve daha fazla kontrol isteyenlere özel.</p>
+                                    <ul class="space-y-4 text-text-secondary mb-8 flex-grow">
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span><strong>Başlangıç</strong> Paketindeki Her Şey +</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>Yönetim Paneli (CMS)</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>5 Sayfaya Kadar</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>Sıfırdan İsteğe Özel Geliştirme</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>Gelişmiş SEO Ayarları</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>3 Ay Teknik Destek</span></li>
+                                    </ul>
+                                </div>
+                                <div class="price-box popular-price-box relative pt-12 md:pt-4">
+                                    <!-- Mobil için Banner -->
+                                    <div class="absolute top-0 left-0 w-full bg-accent-green text-dark-bg px-4 py-2 text-sm font-bold shadow-lg z-10 text-center md:hidden">
+                                        Popüler Seçim
+                                    </div>
+                                    <!-- Desktop için Şerit -->
+                                    <div class="hidden md:block absolute -right-11 top-3 bg-accent-green text-dark-bg px-10 py-1 transform rotate-45 text-sm font-bold shadow-lg z-10">Popüler</div>
+
+                                     <p class="text-5xl sm:text-6xl font-bold my-4">8.500<span class="text-xl sm:text-2xl text-text-secondary">TL</span></p>
+                                     <a href="#contact" class="cta-button text-center w-full py-3 px-8 rounded-lg font-bold inline-block mt-4">Hemen Başla</a>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Paket 3 İçerik -->
+                        <div class="package-panel" id="p3">
+                             <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
+                                <div>
+                                    <h3 class="text-3xl font-bold mb-2">Premium Paket</h3>
+                                    <p class="text-text-secondary mb-6">Sınırları zorlayan, en üst düzey çözümler.</p>
+                                    <ul class="space-y-4 text-text-secondary mb-8 flex-grow">
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span><strong>Gelişmiş</strong> Paketindeki Her Şey +</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>Özel Animasyon ve Efektler</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>E-Ticaret Entegrasyonu</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>Performans Optimizasyonu</span></li>
+                                        <li class="flex items-start"><svg class="w-5 h-5 text-cyan-400 mr-3 mt-1 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>6 Ay Öncelikli Destek</span></li>
+                                    </ul>
+                                </div>
+                                <div class="price-box">
+                                     <p class="text-5xl sm:text-6xl font-bold my-4">12.000<span class="text-xl sm:text-2xl text-text-secondary">TL</span></p>
+                                     <a href="#contact" class="w-full text-center mt-4 py-3 px-8 border border-gray-600 hover:border-cyan-400 hover:bg-cyan-400 hover:text-dark-bg transition-all rounded-lg inline-block">Teklif Al</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Bölüm 5: İletişim / Sosyal Medya -->
+            <section id="contact" class="py-20 sm:py-24 md:py-32 reveal-up">
+                <div class="text-center mb-12 sm:mb-16">
+                    <h2 class="text-4xl sm:text-5xl">Bana <span class="accent-text">Ulaşın</span></h2>
+                    <p class="text-lg text-text-secondary mt-4 max-w-2xl mx-auto">Projelerimi takip etmek veya bir iş birliği başlatmak için sosyal medya hesaplarımı ziyaret edin.</p>
+                </div>
+                <div class="max-w-xl mx-auto flex justify-center items-center gap-4 sm:gap-8 flex-wrap">
+                    <a href="#" target="_blank" class="social-link" title="WhatsApp">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.61 15.31 3.48 16.7L2 22l5.44-1.42c1.32.79 2.81 1.23 4.36 1.23h.01c5.46 0 9.9-4.45 9.9-9.91C21.94 6.45 17.5 2 12.04 2zM12.04 20.15h-.01c-1.42 0-2.79-.38-4-1.08l-.29-.17l-2.97.78l.8-2.91l-.19-.3c-.76-1.21-1.17-2.6-1.17-4.08c0-4.54 3.7-8.24 8.24-8.24c4.54 0 8.24 3.7 8.24 8.24c0 4.54-3.7 8.24-8.24 8.24zm4.23-6.2c-.23-.11-1.35-.67-1.56-.74c-.21-.07-.36-.11-.52.11c-.16.23-.59.74-.72.89c-.13.15-.26.17-.48.06c-.23-.11-1-.36-1.89-1.17c-.7-.63-1.17-1.41-1.31-1.65c-.14-.24-.01-.37.1-.48c.1-.1.23-.26.34-.39c.11-.13.15-.23.23-.38c.07-.15.04-.28-.01-.39c-.06-.11-.52-1.25-.71-1.7c-.19-.45-.38-.39-.52-.39c-.13 0-.28-.01-.44-.01c-.16 0-.41.06-.63.3c-.22.24-.84.82-.84 2c0 1.18.86 2.32 1 2.48c.14.16 1.69 2.59 4.1 3.6c.59.25 1.05.4 1.41.51c.59.18 1.13.15 1.55.09c.47-.07 1.35-.55 1.54-1.08c.19-.53.19-1 .13-1.08c-.06-.08-.22-.13-.47-.24z"></path></svg>
+                    </a>
+                    <a href="#" target="_blank" class="social-link" title="Instagram">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.85s-.011 3.585-.069 4.85c-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.85-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.85s.012-3.584.07-4.85c.149-3.227 1.664-4.771 4.919-4.919C8.416 2.175 8.796 2.163 12 2.163m0-2.163C8.74 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.74 0 12s.014 3.667.072 4.947c.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.74 24 12 24s3.667-.014 4.947-.072c4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.687.073-4.947s-.014-3.667-.072-4.947C21.727 2.69 19.306.274 14.947.072 13.667.014 13.26 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.88 1.44 1.44 0 000-2.88z"></path></svg>
+                    </a>
+                    <a href="#" target="_blank" class="social-link" title="LinkedIn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"></path></svg>
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <!-- Footer -->
+        <footer class="py-12 border-t" style="border-color: var(--border-color);">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <p class="text-text-secondary">&copy; 2024 [Adınız]. Tüm Hakları Saklıdır.</p>
+            </div>
+        </footer>
+    </main>
+
+    <script type="module">
+        import * as THREE from 'three';
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- 3D Sahne ve Animasyon ---
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('three-canvas-container').appendChild(renderer.domElement);
+            const geometry = new THREE.IcosahedronGeometry(2.2, 1);
+            const material = new THREE.MeshStandardMaterial({ color: 0x00BFFF, wireframe: true, roughness: 0.1, metalness: 0.9 });
+            const shape = new THREE.Mesh(geometry, material);
+            scene.add(shape);
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+            scene.add(ambientLight);
+            const pointLight = new THREE.PointLight(0x00BFFF, 2, 100);
+            pointLight.position.set(5, 5, 5);
+            scene.add(pointLight);
+            const pointLight2 = new THREE.PointLight(0x7FFF00, 1.5, 100);
+            pointLight2.position.set(-5, -5, -2);
+            scene.add(pointLight2);
+            camera.position.z = 5;
+            const mouse = { x: 0, y: 0 };
+            window.addEventListener('mousemove', (event) => { mouse.x = (event.clientX / window.innerWidth) * 2 - 1; mouse.y = -(event.clientY / window.innerHeight) * 2 + 1; });
+            function animate3D() { requestAnimationFrame(animate3D); shape.rotation.x += 0.001; shape.rotation.y += 0.001; shape.rotation.y += (mouse.x * 0.5 - shape.rotation.y) * 0.05; shape.rotation.x += (mouse.y * 0.5 - shape.rotation.x) * 0.05; renderer.render(scene, camera); }
+            animate3D();
+
+            // --- Parçacık Arka Planı ---
+            const canvas = document.getElementById('particle-canvas'); const ctx = canvas.getContext('2d');
+            let particlesArray;
+            function initParticles(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; particlesArray=[];let num=(canvas.height*canvas.width)/15000;num=Math.min(num,80);for(let i=0;i<num;i++){let s=(Math.random()*2)+1;let x=Math.random()*((innerWidth-s*2)-(s*2))+s*2;let y=Math.random()*((innerHeight-s*2)-(s*2))+s*2;let dX=(Math.random()*.4)-.2;let dY=(Math.random()*.4)-.2;particlesArray.push(new Particle(x,y,dX,dY,s,'rgba(0,191,255,0.5)'));}}
+            class Particle { constructor(x,y,dX,dY,s,c){this.x=x;this.y=y;this.directionX=dX;this.directionY=dY;this.size=s;this.color=c;} draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2,false);ctx.fillStyle=this.color;ctx.fill();} update(){if(this.x>canvas.width||this.x<0)this.directionX=-this.directionX;if(this.y>canvas.height||this.y<0)this.directionY=-this.directionY;this.x+=this.directionX;this.y+=this.directionY;this.draw();}}
+            function connectParticles(){let op;for(let a=0;a<particlesArray.length;a++){for(let b=a;b<particlesArray.length;b++){let dist=((particlesArray[a].x-particlesArray[b].x)**2)+((particlesArray[a].y-particlesArray[b].y)**2);if(dist<(innerWidth/7)*(innerHeight/7)&&dist<120*120){op=1-(dist/(120*120));ctx.strokeStyle=`rgba(0,191,255,${op})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(particlesArray[a].x,particlesArray[a].y);ctx.lineTo(particlesArray[b].x,particlesArray[b].y);ctx.stroke();}}}}
+            function animateParticles(){requestAnimationFrame(animateParticles);ctx.clearRect(0,0,innerWidth,innerHeight);for(let i=0;i<particlesArray.length;i++)particlesArray[i].update();connectParticles();}
+            
+            // --- Pencere Boyutlandırma Olayları ---
+            function handleResize() {
+                // Kamera ve 3D Renderer
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                // Parçacık Canvas
+                initParticles();
+            }
+            window.addEventListener('resize', handleResize);
+            
+            // --- Başlangıç Fonksiyonları ---
+            initParticles(); 
+            animateParticles();
+
+            // --- Paket Sekmeleri ---
+            function setupPackageTabs(containerSelector) {
+                const tabContainer = document.querySelector(containerSelector);
+                if (!tabContainer) return;
+
+                const tabs = tabContainer.querySelectorAll('.package-tab');
+                let currentPanel = tabContainer.querySelector('.package-panel.active');
+
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        if (tab.classList.contains('active')) return;
+                        tabs.forEach(t => t.classList.remove('active'));
+                        tab.classList.add('active');
+                        const targetPanel = document.getElementById(tab.dataset.target);
+                        if (targetPanel && targetPanel !== currentPanel) {
+                            gsap.to(currentPanel, { autoAlpha: 0, x: -50, duration: 0.4, ease: 'power2.in', onComplete: () => {
+                                currentPanel.classList.remove('active');
+                                currentPanel.style.position = 'absolute';
+                            }});
+                            targetPanel.style.position = 'relative';
+                            targetPanel.classList.add('active');
+                            gsap.fromTo(targetPanel, { autoAlpha: 0, x: 50 }, { autoAlpha: 1, x: 0, duration: 0.4, ease: 'power2.out' });
+                            currentPanel = targetPanel;
+                        }
+                    });
+                });
+            }
+            setupPackageTabs('.packages-container');
+
+            // --- Dikey Navigasyon Scroll Takibi ---
+            const navIcons = document.querySelectorAll('.nav-icon');
+            const sections = document.querySelectorAll('section');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navIcons.forEach(icon => {
+                            icon.classList.toggle('active', icon.dataset.section === entry.target.id);
+                        });
+                    }
+                });
+            }, { root: null, rootMargin: '0px', threshold: 0.5 });
+            sections.forEach(section => { observer.observe(section); });
+
+
+            // --- GSAP Animasyonları ---
+            gsap.registerPlugin(ScrollTrigger);
+            document.querySelectorAll('.reveal-up').forEach(section => {
+                gsap.fromTo(section, {autoAlpha:0,y:50}, {autoAlpha:1,y:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:section,start:'top 85%',toggleActions:'play none none none'}});
+            });
+
+            // --- GSAP Sayaç Animasyonları ---
+            gsap.utils.toArray('.stat-item h3').forEach(counter => {
+                const goal = counter.dataset.goal; const suffix = counter.innerText.replace(/\d/g,''); const obj = {val:0};
+                gsap.to(obj, {val:goal,duration:2,ease:'power2.out',scrollTrigger:{trigger:counter,start:'top 90%',toggleActions:'play none none none'},onUpdate:()=>{counter.textContent=Math.round(obj.val)+suffix;}});
+            });
+        });
+    </script>
+</body>
+</html>
+
+
